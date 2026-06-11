@@ -1,0 +1,428 @@
+openapi: 3.0.3
+info:
+  title: Quora Duplicate Question Detection API
+  description: |
+    REST API for detecting duplicate questions using NLP and machine learning.
+    
+    ## Features
+    - Real-time duplicate detection
+    - Batch processing
+    - Similar question search
+    - User feedback collection
+    
+    ## Authentication
+    Currently no authentication required (add API key in production)
+    
+    ## Rate Limiting
+    - 100 requests per minute per IP
+    - 1000 requests per hour per IP
+    
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api-staging.example.com
+    description: Staging server
+  - url: https://api.example.com
+    description: Production server
+
+tags:
+  - name: prediction
+    description: Duplicate question prediction endpoints
+  - name: batch
+    description: Batch processing endpoints
+  - name: search
+    description: Similar question search
+  - name: feedback
+    description: User feedback collection
+  - name: monitoring
+    description: System monitoring and health
+
+paths:
+  /:
+    get:
+      summary: API root
+      description: Returns API information and available endpoints
+      tags:
+        - monitoring
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Quora Duplicate Question Detection API"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  endpoints:
+                    type: object
+
+  /health:
+    get:
+      summary: Health check
+      description: Check if the API and models are healthy
+      tags:
+        - monitoring
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /predict:
+    post:
+      summary: Predict duplicate questions
+      description: Determine if two questions are semantically duplicate
+      tags:
+        - prediction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionPair'
+            examples:
+              duplicate:
+                summary: Duplicate questions example
+                value:
+                  question1: "What is the best way to learn machine learning?"
+                  question2: "How do I learn ML effectively?"
+              not_duplicate:
+                summary: Non-duplicate questions example
+                value:
+                  question1: "What is Python?"
+                  question2: "What is Java?"
+      responses:
+        '200':
+          description: Successful prediction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PredictionResponse'
+              examples:
+                duplicate:
+                  summary: Duplicate detected
+                  value:
+                    is_duplicate: 1
+                    confidence: 0.87
+                    similarity_score: 0.87
+                    source: "model"
+                    processing_time_ms: 45.2
+                    question1_cleaned: "what be the good way to learn machine learning"
+                    question2_cleaned: "how do i learn ml effectively"
+                not_duplicate:
+                  summary: Not duplicate
+                  value:
+                    is_duplicate: 0
+                    confidence: 0.42
+                    similarity_score: 0.42
+                    source: "cache"
+                    processing_time_ms: 5.1
+                    question1_cleaned: "what be python"
+                    question2_cleaned: "what be java"
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /batch_predict:
+    post:
+      summary: Batch prediction
+      description: Predict duplicates for multiple question pairs at once
+      tags:
+        - batch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchQuestionPair'
+            example:
+              pairs:
+                - question1: "What is ML?"
+                  question2: "How does ML work?"
+                - question1: "What is Python?"
+                  question2: "What is Java?"
+      responses:
+        '200':
+          description: Successful batch prediction
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  predictions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        question1:
+                          type: string
+                        question2:
+                          type: string
+                        is_duplicate:
+                          type: integer
+                        confidence:
+                          type: number
+                  total_pairs:
+                    type: integer
+                  processing_time_ms:
+                    type: number
+                  avg_time_per_pair_ms:
+                    type: number
+        '400':
+          description: Invalid request or batch size exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /similar:
+    post:
+      summary: Find similar questions
+      description: Search for questions similar to the input question
+      tags:
+        - search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimilarQuestionsRequest'
+            example:
+              question: "How do I learn Python?"
+              top_k: 5
+              threshold: 0.75
+      responses:
+        '200':
+          description: Similar questions found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query:
+                    type: string
+                  similar_questions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        question:
+                          type: string
+                        similarity:
+                          type: number
+                        question_id:
+                          type: string
+                  total_found:
+                    type: integer
+                  threshold:
+                    type: number
+
+  /feedback:
+    post:
+      summary: Submit user feedback
+      description: Submit feedback on duplicate detection for model improvement
+      tags:
+        - feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - question_pair_id
+                - is_duplicate
+              properties:
+                question_pair_id:
+                  type: string
+                  description: Unique identifier for the question pair
+                is_duplicate:
+                  type: boolean
+                  description: User's annotation
+                user_id:
+                  type: string
+                  description: Optional user identifier
+            example:
+              question_pair_id: "abc123"
+              is_duplicate: true
+              user_id: "user456"
+      responses:
+        '200':
+          description: Feedback recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+                  feedback_id:
+                    type: string
+
+  /metrics:
+    get:
+      summary: Get API metrics
+      description: Retrieve system metrics (for Prometheus scraping)
+      tags:
+        - monitoring
+      responses:
+        '200':
+          description: Metrics retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  predictions_total:
+                    type: integer
+                  cache_hits:
+                    type: integer
+                  cache_misses:
+                    type: integer
+                  avg_latency_ms:
+                    type: number
+                  error_count:
+                    type: integer
+
+components:
+  schemas:
+    QuestionPair:
+      type: object
+      required:
+        - question1
+        - question2
+      properties:
+        question1:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: First question to compare
+          example: "What is machine learning?"
+        question2:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: Second question to compare
+          example: "How does ML work?"
+
+    BatchQuestionPair:
+      type: object
+      required:
+        - pairs
+      properties:
+        pairs:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionPair'
+          maxItems: 100
+          description: List of question pairs (max 100)
+
+    SimilarQuestionsRequest:
+      type: object
+      required:
+        - question
+      properties:
+        question:
+          type: string
+          description: Question to search for
+        top_k:
+          type: integer
+          default: 5
+          minimum: 1
+          maximum: 20
+          description: Number of similar questions to return
+        threshold:
+          type: number
+          default: 0.75
+          minimum: 0.0
+          maximum: 1.0
+          description: Minimum similarity threshold
+
+    PredictionResponse:
+      type: object
+      properties:
+        is_duplicate:
+          type: integer
+          enum: [0, 1]
+          description: 1 if duplicate, 0 if not
+        confidence:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          description: Model confidence score
+        similarity_score:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          description: Semantic similarity score
+        source:
+          type: string
+          enum: [cache, model]
+          description: Source of the prediction
+        processing_time_ms:
+          type: number
+          description: Processing time in milliseconds
+        question1_cleaned:
+          type: string
+          description: Preprocessed version of question1
+        question2_cleaned:
+          type: string
+          description: Preprocessed version of question2
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+        timestamp:
+          type: string
+          format: date-time
+        model_loaded:
+          type: boolean
+        cache_available:
+          type: boolean
+
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+          description: Error message
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for authentication (add in production)
+
+# Apply API key authentication to all endpoints (uncomment in production)
+# security:
+#   - ApiKeyAuth: []

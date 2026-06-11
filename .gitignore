@@ -1,0 +1,47 @@
+# Environment and secrets
+.env
+.env.local
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Model / training artifacts
+*.h5
+*.keras
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.onnx
+
+# Keras Tuner output (regenerated when you run tuning notebooks)
+Complete DL by CampsX/Tuning/mydir/
+Complete DL by CampsX/Tuning/untitled_project/
+
+# Large image datasets (download separately — see README)
+Complete DL by CampsX/CNN_Project/PetImages/
+Complete DL by CampsX/CNN_Project/aug/
+
+# Logs
+*.log
